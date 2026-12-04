@@ -1,151 +1,139 @@
-import {
-  Atom,
-  Coins,
-  Crown,
-  FlaskConical,
-  Home,
-  MapPin,
-  Pause,
-  Play,
-  Radiation,
-  ShieldCheck,
-  Wrench,
-} from 'lucide-react';
-import { formatDate } from '../sim/engine';
-import { useGameStore } from '../store/gameStore';
+import { ReactNode } from 'react';
+import { BookOpen, Coins, Crown, FlaskConical, Pause, Play, Shield, Users } from 'lucide-react';
+import { TECH_BY_ID } from '../data/rules';
+import { budget, enemiesOf, formatDate, scienceIncome, seatsNeededToWin, seatsOf, troopCap, troopsOf } from '../sim/query';
+import { MapMode, useGame, useStore } from '../store/gameStore';
+import { signed } from './ui';
+
+const MODES: { id: MapMode; label: string }[] = [
+  { id: 'political', label: 'Political' },
+  { id: 'terrain', label: 'Terrain' },
+  { id: 'diplomatic', label: 'Diplomatic' },
+];
+
+const SPEEDS = ['1.6s', '0.8s', '0.4s', '0.2s', '0.07s'];
 
 export function TopBar() {
-  const date = useGameStore((s) => s.date);
-  const paused = useGameStore((s) => s.paused);
-  const speed = useGameStore((s) => s.speed);
-  const playerFactionId = useGameStore((s) => s.playerFactionId);
-  const factions = useGameStore((s) => s.factions);
-  const activeTab = useGameStore((s) => s.activeTab);
-  const togglePause = useGameStore((s) => s.togglePause);
-  const setSpeed = useGameStore((s) => s.setSpeed);
-  const setActiveTab = useGameStore((s) => s.setActiveTab);
-  const returnToTitle = useGameStore((s) => s.returnToTitle);
+  const game = useGame();
+  const paused = useStore((s) => s.paused);
+  const speed = useStore((s) => s.speed);
+  const mapMode = useStore((s) => s.mapMode);
+  const setPaused = useStore((s) => s.setPaused);
+  const setSpeed = useStore((s) => s.setSpeed);
+  const setMapMode = useStore((s) => s.setMapMode);
+  const openRealm = useStore((s) => s.openRealm);
+  const setShowHelp = useStore((s) => s.setShowHelp);
+  const quit = useStore((s) => s.quit);
 
-  const player = factions[playerFactionId];
-  if (!player) return null;
+  const you = game.countries[game.playerId];
+  const money = budget(game, you.id);
+  const troops = troopsOf(game, you.id);
+  const cap = troopCap(game, you.id);
+  const seats = seatsOf(game, you.id).length;
+  const goal = seatsNeededToWin();
+  const research = you.research ? TECH_BY_ID[you.research] : null;
+  const atWar = enemiesOf(game, you.id).length > 0;
 
   return (
-    <div className="fixed top-0 left-0 right-0 h-13 bg-stone-950/92 backdrop-blur-md border-b border-amber-500/25 px-3 flex items-center justify-between z-20 text-xs">
-      {/* Left: Faction Identity + Resources */}
-      <div className="flex items-center gap-4">
-        <div className="flex items-center gap-2 pr-3 border-r border-stone-800">
-          <span
-            className="w-3.5 h-3.5 rounded-full ring-2 ring-amber-400/50"
-            style={{ backgroundColor: player.color }}
-          />
-          <div>
-            <div className="font-bold text-stone-100 leading-tight">{player.name}</div>
-            <div className="text-[10px] text-amber-300/80 leading-tight">{player.ruler.name}</div>
-          </div>
-        </div>
+    <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-stone-700/80 bg-stone-950/90 px-3 py-2 backdrop-blur-md">
+      <button type="button" onClick={openRealm} className="flex items-center gap-2 rounded px-1 py-0.5 hover:bg-stone-800" title="Your realm">
+        <span className="h-4 w-4 rounded-sm border border-black/40" style={{ background: you.color }} />
+        <span className="font-serif text-[16px] text-stone-50">{you.name}</span>
+        {atWar && <span className="rounded bg-red-900 px-1.5 py-0.5 text-[12px] font-semibold text-red-100">At war</span>}
+      </button>
 
-        <div className="flex items-center gap-3.5 text-stone-200">
-          <div className="flex items-center gap-1.5" title="Buttons & Pennies (Treasury)">
-            <Coins className="w-3.5 h-3.5 text-amber-400" />
-            <span className="font-semibold">{player.treasury}</span>
-          </div>
-          <div className="flex items-center gap-1.5" title="Plastic & Spare Parts">
-            <Wrench className="w-3.5 h-3.5 text-sky-400" />
-            <span className="font-semibold">{player.parts}</span>
-          </div>
-          <div className="flex items-center gap-1.5" title="Science">
-            <FlaskConical className="w-3.5 h-3.5 text-emerald-400" />
-            <span className="font-semibold">{player.science}</span>
-          </div>
-          <div className="flex items-center gap-1.5" title="Stability">
-            <ShieldCheck className="w-3.5 h-3.5 text-indigo-400" />
-            <span className="font-semibold">{player.stability}%</span>
-          </div>
-          {player.nukes > 0 && (
-            <div className="flex items-center gap-1.5 text-red-400 font-bold" title="Nuclear Devices">
-              <Radiation className="w-3.5 h-3.5 animate-pulse" />
-              <span>{player.nukes}</span>
-            </div>
+      <Stat icon={<Coins size={15} />} label="Buttons" value={String(Math.round(you.buttons))} extra={signed(money.net)} good={money.net >= 0} />
+      <Stat icon={<Users size={15} />} label="Troops" value={`${troops}`} extra={`/ ${cap}`} />
+      <Stat icon={<Shield size={15} />} label="Stability" value={`${Math.round(you.stability)}`} extra={you.stability < 35 ? 'low' : ''} good={you.stability >= 35} />
+      <button type="button" onClick={openRealm} className="rounded px-1 py-0.5 text-left hover:bg-stone-800" title="Research">
+        <span className="flex items-center gap-1 text-[12px] uppercase tracking-wide text-stone-400">
+          <FlaskConical size={15} /> Research
+        </span>
+        <span className="block text-[14px] text-stone-100">
+          {research ? (
+            <>
+              {research.name}{' '}
+              <span className="text-stone-400">
+                {Math.floor(you.researchProgress)}/{research.cost}
+              </span>
+            </>
+          ) : (
+            <span className="text-amber-200">Idle · {scienceIncome(game, you.id)}/month</span>
           )}
+        </span>
+      </button>
+      {you.nukes > 0 && (
+        <span className="text-[14px] text-stone-100" title="Nuclear devices">
+          {you.nukes} device{you.nukes === 1 ? '' : 's'}
+        </span>
+      )}
+
+      <div className="ml-auto flex flex-wrap items-center gap-2">
+        <button type="button" onClick={openRealm} className="flex items-center gap-1.5 rounded border border-amber-900/60 bg-amber-950/50 px-2 py-1 text-[14px] hover:bg-amber-950" title="Seats held, and seats needed to win">
+          <Crown size={15} className="text-amber-200" />
+          <span>
+            Seats {seats}
+            <span className="text-stone-400">/{goal}</span>
+          </span>
+        </button>
+        <div className="text-right">
+          <div className="font-serif text-[15px] text-stone-50">{formatDate(game)}</div>
+          <div className="text-[12px] text-stone-400">Day {game.day}</div>
         </div>
-      </div>
-
-      {/* Center: Panel Switcher */}
-      <div className="flex items-center gap-1 bg-stone-900/90 p-1 rounded-lg border border-stone-800">
         <button
-          onClick={() => setActiveTab('province')}
-          className={`px-2.5 py-1 rounded flex items-center gap-1.5 cursor-pointer transition-colors ${
-            activeTab === 'province'
-              ? 'bg-amber-600 text-stone-950 font-bold'
-              : 'text-stone-300 hover:bg-stone-800'
-          }`}
+          type="button"
+          onClick={() => setPaused(!paused)}
+          className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[14px] font-semibold ${paused ? 'bg-amber-200 text-stone-950' : 'bg-stone-800 text-stone-100'}`}
         >
-          <MapPin className="w-3.5 h-3.5" />
-          Province
+          {paused ? <Play size={16} /> : <Pause size={16} />}
+          {paused ? 'Paused' : 'Running'}
         </button>
-        <button
-          onClick={() => setActiveTab('diplomacy')}
-          className={`px-2.5 py-1 rounded flex items-center gap-1.5 cursor-pointer transition-colors ${
-            activeTab === 'diplomacy'
-              ? 'bg-amber-600 text-stone-950 font-bold'
-              : 'text-stone-300 hover:bg-stone-800'
-          }`}
-        >
-          <Crown className="w-3.5 h-3.5" />
-          Court & Intrigue
-        </button>
-        <button
-          onClick={() => setActiveTab('tech')}
-          className={`px-2.5 py-1 rounded flex items-center gap-1.5 cursor-pointer transition-colors ${
-            activeTab === 'tech'
-              ? 'bg-amber-600 text-stone-950 font-bold'
-              : 'text-stone-300 hover:bg-stone-800'
-          }`}
-        >
-          <Atom className="w-3.5 h-3.5" />
-          Science & Nukes
-        </button>
-      </div>
-
-      {/* Right: Date & Speed Controls */}
-      <div className="flex items-center gap-2">
-        <div className="px-2.5 py-1 rounded bg-stone-900 border border-stone-700 font-mono text-amber-200">
-          {formatDate(date)}
+        <div className="flex overflow-hidden rounded-md border border-stone-600">
+          {SPEEDS.map((label, i) => (
+            <button
+              key={label}
+              type="button"
+              onClick={() => setSpeed(i + 1)}
+              className={`px-2 py-1.5 text-[13px] ${speed === i + 1 ? 'bg-stone-200 text-stone-950' : 'bg-stone-900 text-stone-300 hover:bg-stone-800'}`}
+              title={`${label} of real time per day (key ${i + 1})`}
+            >
+              {i + 1}
+            </button>
+          ))}
         </div>
-
-        <button
-          onClick={togglePause}
-          className={`p-1.5 rounded border cursor-pointer ${
-            paused
-              ? 'bg-amber-600 border-amber-400 text-stone-950'
-              : 'bg-stone-900 border-stone-700 text-stone-200 hover:bg-stone-800'
-          }`}
-          title="Pause / Resume (Space)"
-        >
-          {paused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
+        <div className="flex overflow-hidden rounded-md border border-stone-600">
+          {MODES.map((mode) => (
+            <button
+              key={mode.id}
+              type="button"
+              onClick={() => setMapMode(mode.id)}
+              className={`px-2 py-1.5 text-[13px] ${mapMode === mode.id ? 'bg-stone-200 text-stone-950' : 'bg-stone-900 text-stone-300 hover:bg-stone-800'}`}
+            >
+              {mode.label}
+            </button>
+          ))}
+        </div>
+        <button type="button" onClick={() => setShowHelp(true)} className="rounded p-1.5 text-stone-300 hover:bg-stone-800 hover:text-white" title="How to play" aria-label="How to play">
+          <BookOpen size={18} />
         </button>
-
-        {([1, 2, 4] as const).map((spd) => (
-          <button
-            key={spd}
-            onClick={() => setSpeed(spd)}
-            className={`px-2 py-1 rounded border text-[11px] font-bold cursor-pointer ${
-              !paused && speed === spd
-                ? 'bg-amber-500/20 border-amber-400 text-amber-300'
-                : 'bg-stone-900 border-stone-800 text-stone-400 hover:text-stone-200'
-            }`}
-          >
-            {spd}x
-          </button>
-        ))}
-
-        <button
-          onClick={returnToTitle}
-          className="ml-1 p-1.5 rounded bg-stone-900 border border-stone-800 text-stone-400 hover:text-stone-100 cursor-pointer"
-          title="Return to Bookmark Selection"
-        >
-          <Home className="w-3.5 h-3.5" />
+        <button type="button" onClick={quit} className="rounded px-2 py-1.5 text-[13px] text-stone-300 hover:bg-stone-800 hover:text-white">
+          Title
         </button>
+      </div>
+    </header>
+  );
+}
+
+function Stat({ icon, label, value, extra, good }: { icon: ReactNode; label: string; value: string; extra?: string; good?: boolean }) {
+  return (
+    <div>
+      <div className="flex items-center gap-1 text-[12px] uppercase tracking-wide text-stone-400">
+        {icon}
+        {label}
+      </div>
+      <div className="text-[15px] font-semibold tabular-nums text-stone-50">
+        {value}{' '}
+        {extra && <span className={good === false ? 'text-red-300' : good ? 'text-emerald-300' : 'text-stone-400'}>{extra}</span>}
       </div>
     </div>
   );
