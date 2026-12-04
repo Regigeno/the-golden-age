@@ -1,185 +1,152 @@
-export type BookmarkId = '1989_rise' | '1994_world_war' | '2004_after_dust';
-
-export type MapMode = 'political' | 'terrain' | 'diplomacy';
-
-export type TerrainType =
-  | 'wool_rug'
-  | 'oak_planks'
-  | 'citadel'
-  | 'scorched'
-  | 'bedskirt_dark'
-  | 'moon_shelf';
-
-export type UnitArchetype =
-  | 'plastic_infantry'
-  | 'armored_shell'
-  | 'diecast_car'
-  | 'bandit_raider'
-  | 'plush_guard'
-  | 'kaiju_giant'
-  | 'prosthetic_swarm'
-  | 'junk_car';
-
-export type RulerTrait =
-  | 'Lawgiver'
-  | 'Watchful'
-  | 'Ruthless'
-  | 'Steady'
-  | 'Virtuous'
-  | 'Paranoid'
-  | 'Disciplined'
-  | 'Feral'
-  | 'Pacifist'
-  | 'Beloved'
-  | 'Indifferent'
-  | 'Silent';
+export type Archetype =
+  | 'plastic'
+  | 'shell'
+  | 'car'
+  | 'raider'
+  | 'animal'
+  | 'plush'
+  | 'kaiju'
+  | 'prosthetic'
+  | 'junk';
 
 export interface Ruler {
-  id: string;
   name: string;
   title: string;
   age: number;
-  maxAge: number;
-  traits: RulerTrait[];
-  martial: number; // 1-10
-  diplomacy: number; // 1-10
-  intrigue: number; // 1-10
-  science: number; // 1-10
-  heirName?: string;
-  heirTraits?: RulerTrait[];
+  martial: number;
+  diplomacy: number;
+  intrigue: number;
+  traits: string[];
 }
 
-export interface ProvinceDef {
+export interface Country {
   id: string;
   name: string;
-  region: string;
-  x: number;
-  y: number;
-  z: number;
-  radius: number;
-  terrain: TerrainType;
-  baseIncome: number; // Buttons & pennies per month
-  baseParts: number; // Plastic/parts per month
-  baseScience: number; // Science per month
-  adjacent: string[];
-  isMoon?: boolean;
-  isDungeonBorder?: boolean;
-  lore: string;
-}
-
-export interface ProvinceState {
-  id: string;
-  ownerId: string | null;
-  fortLevel: number; // 0-3
-  nuked: boolean;
-  scorched: boolean;
-  hasBonfire?: boolean;
-  isCapital?: boolean;
+  color: string;
+  archetype: Archetype;
+  ruler: Ruler;
+  heir: Ruler | null;
+  buttons: number;
+  science: number;
+  stability: number;
+  nukes: number;
+  techs: string[];
+  research: string | null;
+  researchProgress: number;
+  /** Region index of the capital. */
+  capital: number;
+  alive: boolean;
+  /** 0 (never attacks) to 1 (attacks whenever it can). */
+  aggression: number;
+  /** Never leaves its home (Junk Cars, the Farm). */
+  isolationist: boolean;
+  blurb: string;
+  lastSettleDay: number;
+  lastWarDay: number;
 }
 
 export interface Army {
-  id: string;
-  factionId: string;
-  provinceId: string;
-  strength: number; // soldiers / units
-  archetype: UnitArchetype;
-  targetProvinceId: string | null;
-  moveProgress: number; // 0 to 100
+  id: number;
+  owner: string;
+  prov: number;
+  troops: number;
+  /** Remaining provinces to walk through; path[0] is the next one. */
+  path: number[];
+  /** 0..1 progress toward path[0]. */
+  progress: number;
   inBattle: boolean;
+  /** Troops when the current battle began; the army breaks at half of this. */
+  battleStart: number;
+  retreating: boolean;
+}
+
+export interface War {
+  a: string;
+  b: string;
+  startDay: number;
+  /** Seats taken by a from b, and by b from a. */
+  gainsA: number;
+  gainsB: number;
+}
+
+export interface Truce {
+  a: string;
+  b: string;
+  until: number;
+}
+
+export interface Siege {
+  by: string;
+  days: number;
+  needed: number;
 }
 
 export interface Plot {
-  id: string;
-  type: 'assassinate' | 'incite_rebellion';
-  initiatorId: string;
-  targetFactionId: string;
-  progress: number; // 0 to 100
-  chance: number; // 0.1 to 0.9
+  by: string;
+  target: string;
+  daysLeft: number;
+  chance: number;
 }
 
-export interface Faction {
-  id: string;
-  name: string;
-  shortName: string;
-  color: string;
-  accentColor: string;
-  archetype: UnitArchetype;
-  ruler: Ruler;
-  treasury: number; // Buttons & pennies
-  parts: number; // Plastic & spare parts
-  science: number; // Accumulated science points
-  stability: number; // 0-100
-  nukes: number;
-  unlockedTechs: string[];
-  researchingTechId: string | null;
-  researchProgress: number;
-  allies: string[];
-  atWarWith: string[];
-  isNeutralPacifist?: boolean;
-  isEliminated?: boolean;
-  description: string;
+export type LogKind = 'war' | 'peace' | 'diplomacy' | 'intrigue' | 'nuke' | 'story' | 'realm';
+
+export interface LogEntry {
+  id: number;
+  day: number;
+  text: string;
+  kind: LogKind;
+  /** Province to jump to when the entry is clicked. */
+  prov?: number;
 }
 
-export interface TechNode {
-  id: string;
-  name: string;
-  cost: number;
-  prerequisite: string | null;
-  category: 'military' | 'logistics' | 'science';
-  effectSummary: string;
-  lore: string;
-}
-
-export interface EventChoice {
-  id: string;
+export interface EventOption {
   label: string;
-  tooltip: string;
-  effect: (state: GameState) => void;
+  hint: string;
+  run: (game: GameState) => void;
 }
 
-export interface GameEvent {
+export interface ActiveEvent {
   id: string;
   title: string;
-  year: number;
-  subtitle: string;
+  kicker: string;
   body: string;
-  choices: EventChoice[];
+  options: EventOption[];
 }
 
-export interface ChronicleEntry {
-  id: string;
-  dateLabel: string;
-  text: string;
-  kind: 'war' | 'diplomacy' | 'intrigue' | 'nuke' | 'story' | 'tech';
-}
-
-export interface GameDate {
-  year: number;
-  month: number; // 1-12
-  week: number; // 1-4
+export interface NukeFlash {
+  prov: number;
+  /** Counter so the scene can animate each blast exactly once. */
+  serial: number;
 }
 
 export interface GameState {
-  screen: 'title' | 'playing';
-  bookmarkId: BookmarkId;
-  playerFactionId: string;
-  date: GameDate;
-  paused: boolean;
-  speed: 1 | 2 | 4;
-  mapMode: MapMode;
-  selectedProvinceId: string | null;
-  selectedArmyId: string | null;
-  activeTab: 'province' | 'diplomacy' | 'tech';
-  nukeTargetingMode: boolean;
-  provinces: Record<string, ProvinceState>;
-  factions: Record<string, Faction>;
+  scenarioId: string;
+  playerId: string;
+  /** Days since the scenario's start date. */
+  day: number;
+  startDate: [number, number, number];
+  seed: number;
+  owner: (string | null)[];
+  /** Per province: day until which the province is scorched ash. */
+  ashUntil: number[];
+  /** Per region fort level 0..3. */
+  forts: number[];
+  sieges: Record<number, Siege>;
+  countries: Record<string, Country>;
   armies: Army[];
+  wars: War[];
+  truces: Truce[];
+  alliances: [string, string][];
+  relations: Record<string, number>;
   plots: Plot[];
-  activeEvent: GameEvent | null;
-  triggeredEvents: string[];
-  chronicle: ChronicleEntry[];
-  lastNukeFlashAt: number;
-  lastNukePos: [number, number, number] | null;
-  dungeonExpeditionCooldown: number;
-  victoryMessage: string | null;
+  log: LogEntry[];
+  fired: Record<string, boolean>;
+  flags: Record<string, number>;
+  eventQueue: ActiveEvent[];
+  nextId: number;
+  /** Bumped whenever province ownership changes, so the map can recolour. */
+  ownerVersion: number;
+  lastNuke: NukeFlash | null;
+  outcome: null | { kind: 'victory' | 'defeat'; text: string };
+  victoryAcknowledged: boolean;
 }

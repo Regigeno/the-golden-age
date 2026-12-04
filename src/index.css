@@ -1,30 +1,84 @@
 @import "tailwindcss";
 
-@layer base {
-  html,
-  body,
-  #root {
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    padding: 0;
-    overflow: hidden;
-    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  }
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background: #14110e;
+  color: #f4efe6;
+  overflow: hidden;
 }
 
-/* Custom slim scrollbars for strategy panels */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+.title-screen {
+  background:
+    radial-gradient(ellipse at 12% 0%, #3d2c1e 0%, transparent 52%),
+    radial-gradient(ellipse at 100% 100%, #1a2830 0%, transparent 46%),
+    #14110e;
 }
-::-webkit-scrollbar-track {
-  background: rgba(28, 25, 23, 0.6);
+
+body {
+  font-family: "Segoe UI", "Avenir Next", ui-sans-serif, system-ui, sans-serif;
+  font-size: 14px;
+  user-select: none;
 }
-::-webkit-scrollbar-thumb {
-  background: rgba(168, 134, 78, 0.45);
-  border-radius: 3px;
+
+button {
+  font-family: inherit;
+  cursor: pointer;
 }
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(217, 179, 108, 0.7);
+
+.scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: #57534e transparent;
+}
+
+.army-badge {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  pointer-events: auto;
+  border: 2px solid rgba(12, 8, 4, 0.8);
+  color: white;
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 1;
+  padding: 2px 6px 2px 5px;
+  border-radius: 999px;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.7);
+  font-family: "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
+.army-badge-mine {
+  border-color: #fff8e8;
+}
+
+.army-badge-selected {
+  outline: 2px solid #fff;
+  outline-offset: 1px;
+}
+
+.siege-badge {
+  min-width: 92px;
+  padding: 3px 7px 4px;
+  border-radius: 8px;
+  background: rgba(16, 12, 8, 0.82);
+  color: #f6f1e6;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  font-family: "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+}
+
+.siege-track {
+  margin-top: 3px;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.siege-fill {
+  height: 100%;
 }
